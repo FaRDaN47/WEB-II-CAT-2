@@ -1,0 +1,618 @@
+import { useState } from "react";
+
+const products = [
+  { id: 1, name: "Smartphone X200", price: 499.99, description: "Latest model with 5G", category: "electronics", stock: 45 },
+  { id: 2, name: "Men's Winter Jacket", price: 89.99, description: "Warm and waterproof", category: "fashion", stock: 120 },
+  { id: 3, name: "Coffee Maker Pro", price: 75.00, description: "Automatic drip coffee machine", category: "home", stock: 30 },
+  { id: 4, name: "Wireless Earbuds", price: 129.99, description: "Noise cancelling", category: "electronics", stock: 80 },
+  { id: 5, name: "Running Shoes", price: 59.99, description: "Lightweight athletic shoes", category: "fashion", stock: 65 }
+];
+
+function extractUniqueKeys(prods) {
+  const keys = new Set();
+  prods.forEach(p => Object.keys(p).forEach(k => keys.add(k)));
+  return Array.from(keys);
+}
+
+function filterByCategory(prods, cat) {
+  return prods.filter(p => p.category === cat);
+}
+
+function searchProducts(prods, query) {
+  const q = query.toLowerCase();
+  return prods.filter(p =>
+    p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)
+  );
+}
+
+const expressCode = `const express = require('express');
+const app = express();
+app.use(express.json());
+
+let products = [
+  { id: 1, name: "Smartphone X200", price: 499.99,
+    description: "Latest model with 5G",
+    category: "electronics", stock: 45 },
+  // ...more products
+];
+
+// GET all products
+app.get('/api/products', (req, res) => {
+  res.json({ success: true, data: products,
+    count: products.length });
+});
+
+// GET product by ID
+app.get('/api/products/:id', (req, res) => {
+  const product = products.find(
+    p => p.id === parseInt(req.params.id)
+  );
+  if (!product) return res.status(404).json(
+    { success: false, message: 'Product not found' }
+  );
+  res.json({ success: true, data: product });
+});
+
+// POST — add new product
+app.post('/api/products', (req, res) => {
+  const { name, price, description, category, stock } = req.body;
+  if (!name || !price || !category) {
+    return res.status(400).json({
+      success: false,
+      message: 'Name, price, and category are required'
+    });
+  }
+  const newProduct = {
+    id: products.length + 1,
+    name, price, description,
+    category, stock: stock || 0
+  };
+  products.push(newProduct);
+  res.status(201).json({ success: true, data: newProduct });
+});
+
+// PUT — update product
+app.put('/api/products/:id', (req, res) => {
+  const idx = products.findIndex(
+    p => p.id === parseInt(req.params.id)
+  );
+  if (idx === -1) return res.status(404).json(
+    { success: false, message: 'Product not found' }
+  );
+  products[idx] = { ...products[idx], ...req.body };
+  res.json({ success: true, data: products[idx] });
+});
+
+// DELETE — remove product
+app.delete('/api/products/:id', (req, res) => {
+  const idx = products.findIndex(
+    p => p.id === parseInt(req.params.id)
+  );
+  if (idx === -1) return res.status(404).json(
+    { success: false, message: 'Product not found' }
+  );
+  const [deleted] = products.splice(idx, 1);
+  res.json({
+    success: true,
+    message: \`Deleted: \${deleted.name}\`,
+    data: deleted
+  });
+});
+
+app.listen(3000, () =>
+  console.log('Server running on port 3000')
+);`;
+
+const catColors = {
+  electronics: { bg: "#E6F1FB", text: "#0C447C", border: "#85B7EB" },
+  fashion: { bg: "#EEEDFE", text: "#3C3489", border: "#AFA9EC" },
+  home: { bg: "#EAF3DE", text: "#27500A", border: "#97C459" }
+};
+
+const methodColors = {
+  GET: { bg: "#EAF3DE", text: "#27500A" },
+  POST: { bg: "#E6F1FB", text: "#0C447C" },
+  PUT: { bg: "#FAEEDA", text: "#633806" },
+  DELETE: { bg: "#FCEBEB", text: "#791F1F" }
+};
+
+export default function App() {
+  const [tab, setTab] = useState("q1");
+  const [selCat, setSelCat] = useState("all");
+  const [searchQ, setSearchQ] = useState("");
+  const [modal, setModal] = useState(null);
+
+  const [tasks, setTasks] = useState([]);
+  const [newTask, setNewTask] = useState("");
+  const [taskSearch, setTaskSearch] = useState("");
+  const [nextId, setNextId] = useState(1);
+
+  const uniqueKeys = extractUniqueKeys(products);
+  const categories = ["all", ...new Set(products.map(p => p.category))];
+
+  let displayed = [...products];
+  if (selCat !== "all") displayed = filterByCategory(displayed, selCat);
+  if (searchQ.trim()) displayed = searchProducts(displayed, searchQ);
+
+  const addTask = () => {
+    if (!newTask.trim()) return;
+    setTasks(t => [...t, { id: nextId, text: newTask.trim(), completed: false }]);
+    setNextId(n => n + 1);
+    setNewTask("");
+  };
+
+  const toggleTask = (id) =>
+    setTasks(t => t.map(x => x.id === id ? { ...x, completed: !x.completed } : x));
+
+  const deleteTask = (id) => setTasks(t => t.filter(x => x.id !== id));
+
+  const filteredTasks = tasks.filter(t =>
+    t.text.toLowerCase().includes(taskSearch.toLowerCase())
+  );
+  const completed = tasks.filter(t => t.completed).length;
+
+  const tabs = [
+    { id: "q1", label: "Q1 — Products", icon: "ti-shopping-cart" },
+    { id: "q2", label: "Q2 — Todo app", icon: "ti-checklist" },
+    { id: "q3", label: "Q3 — REST API", icon: "ti-api" }
+  ];
+
+  const endpoints = [
+    { method: "GET", path: "/api/products", desc: "Retrieve all products" },
+    { method: "GET", path: "/api/products/:id", desc: "Retrieve product by ID" },
+    { method: "POST", path: "/api/products", desc: "Add a new product" },
+    { method: "PUT", path: "/api/products/:id", desc: "Update existing product" },
+    { method: "DELETE", path: "/api/products/:id", desc: "Delete a product" }
+  ];
+
+  return (
+    <div style={{ fontFamily: "var(--font-sans)", color: "var(--color-text-primary)", paddingBottom: "2rem" }}>
+      <h2 className="sr-only">Web II assignment interactive solutions — products, todo app, and REST API</h2>
+
+      {/* Header */}
+      <div style={{
+        padding: "1rem 1.25rem 0",
+        borderBottom: "0.5px solid var(--color-border-tertiary)",
+        marginBottom: 0
+      }}>
+        <p style={{ margin: "0 0 4px", fontSize: 11, color: "var(--color-text-tertiary)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+          Web II · CAT solutions
+        </p>
+        <h3 style={{ margin: "0 0 1rem", fontSize: 18, fontWeight: 500 }}>
+          JavaScript DOM &amp; REST API
+        </h3>
+
+        {/* Tabs */}
+        <div style={{ display: "flex", gap: 0 }}>
+          {tabs.map(t => (
+            <button key={t.id} onClick={() => setTab(t.id)} style={{
+              padding: "10px 16px",
+              background: "none",
+              border: "none",
+              borderBottom: tab === t.id ? "2px solid var(--color-text-primary)" : "2px solid transparent",
+              color: tab === t.id ? "var(--color-text-primary)" : "var(--color-text-secondary)",
+              fontWeight: tab === t.id ? 500 : 400,
+              fontSize: 13,
+              cursor: "pointer",
+              display: "flex", alignItems: "center", gap: 6
+            }}>
+              <i className={`ti ${t.icon}`} style={{ fontSize: 15 }} aria-hidden="true" />
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ padding: "1.25rem" }}>
+
+        {/* ── Q1 ── */}
+        {tab === "q1" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+
+            {/* Q1a */}
+            <div style={{
+              background: "var(--color-background-primary)",
+              border: "0.5px solid var(--color-border-tertiary)",
+              borderRadius: "var(--border-radius-lg)",
+              padding: "1rem 1.25rem"
+            }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+                <span style={{
+                  background: "#E6F1FB", color: "#0C447C",
+                  borderRadius: "var(--border-radius-md)", padding: "2px 8px",
+                  fontSize: 11, fontWeight: 500
+                }}>Q1a</span>
+                <span style={{ fontSize: 13, color: "var(--color-text-secondary)" }}>
+                  Extract unique keys from product objects
+                </span>
+              </div>
+              <p style={{ margin: "0 0 10px", fontSize: 12, color: "var(--color-text-secondary)", fontFamily: "var(--font-mono)" }}>
+                extractUniqueKeys(products) →
+              </p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {uniqueKeys.map(k => (
+                  <span key={k} style={{
+                    background: "var(--color-background-secondary)",
+                    border: "0.5px solid var(--color-border-secondary)",
+                    borderRadius: "var(--border-radius-md)",
+                    padding: "3px 10px", fontSize: 13,
+                    fontFamily: "var(--font-mono)",
+                    color: "var(--color-text-primary)"
+                  }}>{`'${k}'`}</span>
+                ))}
+              </div>
+            </div>
+
+            {/* Q1b + Q1c */}
+            <div style={{
+              background: "var(--color-background-primary)",
+              border: "0.5px solid var(--color-border-tertiary)",
+              borderRadius: "var(--border-radius-lg)",
+              padding: "1rem 1.25rem"
+            }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+                <span style={{
+                  background: "#EEEDFE", color: "#3C3489",
+                  borderRadius: "var(--border-radius-md)", padding: "2px 8px",
+                  fontSize: 11, fontWeight: 500
+                }}>Q1b + Q1c</span>
+                <span style={{ fontSize: 13, color: "var(--color-text-secondary)" }}>
+                  Filter by category &amp; search by name/description
+                </span>
+              </div>
+              <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                <div style={{ flex: 1, minWidth: 140 }}>
+                  <label style={{ fontSize: 11, color: "var(--color-text-tertiary)", display: "block", marginBottom: 4 }}>
+                    Category (Q1b)
+                  </label>
+                  <select value={selCat} onChange={e => setSelCat(e.target.value)}
+                    style={{ width: "100%", fontSize: 13 }}>
+                    {categories.map(c => (
+                      <option key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)}</option>
+                    ))}
+                  </select>
+                </div>
+                <div style={{ flex: 2, minWidth: 180 }}>
+                  <label style={{ fontSize: 11, color: "var(--color-text-tertiary)", display: "block", marginBottom: 4 }}>
+                    Search name/description (Q1c)
+                  </label>
+                  <input type="text" placeholder="e.g. noise, 5G, shoes…"
+                    value={searchQ} onChange={e => setSearchQ(e.target.value)}
+                    style={{ width: "100%", fontSize: 13, boxSizing: "border-box" }} />
+                </div>
+              </div>
+            </div>
+
+            {/* Q1d — table */}
+            <div style={{
+              background: "var(--color-background-primary)",
+              border: "0.5px solid var(--color-border-tertiary)",
+              borderRadius: "var(--border-radius-lg)",
+              overflow: "hidden"
+            }}>
+              <div style={{
+                padding: "10px 1.25rem",
+                borderBottom: "0.5px solid var(--color-border-tertiary)",
+                display: "flex", alignItems: "center", justifyContent: "space-between"
+              }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{
+                    background: "#EAF3DE", color: "#27500A",
+                    borderRadius: "var(--border-radius-md)", padding: "2px 8px",
+                    fontSize: 11, fontWeight: 500
+                  }}>Q1d</span>
+                  <span style={{ fontSize: 13, color: "var(--color-text-secondary)" }}>
+                    renderProducts() — dynamic table
+                  </span>
+                </div>
+                <span style={{ fontSize: 12, color: "var(--color-text-tertiary)" }}>
+                  {displayed.length} result{displayed.length !== 1 ? "s" : ""}
+                </span>
+              </div>
+              <div style={{ overflowX: "auto" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, tableLayout: "fixed" }}>
+                  <colgroup>
+                    <col style={{ width: 40 }} /><col style={{ width: 140 }} /><col style={{ width: 80 }} />
+                    <col style={{ width: 160 }} /><col style={{ width: 100 }} /><col style={{ width: 60 }} />
+                    <col style={{ width: 100 }} />
+                  </colgroup>
+                  <thead>
+                    <tr style={{ background: "var(--color-background-secondary)" }}>
+                      {["ID", "Name", "Price", "Description", "Category", "Stock", "Action"].map(h => (
+                        <th key={h} style={{
+                          padding: "8px 12px", textAlign: "left",
+                          color: "var(--color-text-tertiary)",
+                          fontWeight: 500, fontSize: 11,
+                          textTransform: "uppercase", letterSpacing: "0.05em",
+                          borderBottom: "0.5px solid var(--color-border-tertiary)"
+                        }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {displayed.length === 0 ? (
+                      <tr><td colSpan={7} style={{ padding: 24, textAlign: "center", color: "var(--color-text-tertiary)", fontSize: 13 }}>
+                        No products found.
+                      </td></tr>
+                    ) : displayed.map((p, i) => {
+                      const cc = catColors[p.category] || { bg: "#F1EFE8", text: "#5F5E5A", border: "#B4B2A9" };
+                      return (
+                        <tr key={p.id} style={{
+                          borderBottom: i < displayed.length - 1 ? "0.5px solid var(--color-border-tertiary)" : "none",
+                          background: i % 2 === 0 ? "var(--color-background-primary)" : "var(--color-background-secondary)"
+                        }}>
+                          <td style={{ padding: "9px 12px", color: "var(--color-text-tertiary)", fontFamily: "var(--font-mono)", fontSize: 12 }}>#{p.id}</td>
+                          <td style={{ padding: "9px 12px", fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</td>
+                          <td style={{ padding: "9px 12px", fontFamily: "var(--font-mono)", fontSize: 12 }}>${p.price.toFixed(2)}</td>
+                          <td style={{ padding: "9px 12px", color: "var(--color-text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.description}</td>
+                          <td style={{ padding: "9px 12px" }}>
+                            <span style={{
+                              background: cc.bg, color: cc.text,
+                              border: `0.5px solid ${cc.border}`,
+                              borderRadius: "var(--border-radius-md)",
+                              padding: "2px 8px", fontSize: 11
+                            }}>{p.category}</span>
+                          </td>
+                          <td style={{ padding: "9px 12px", color: p.stock < 40 ? "#854F0B" : "var(--color-text-secondary)" }}>{p.stock}</td>
+                          <td style={{ padding: "9px 12px" }}>
+                            <button onClick={() => setModal(p)} style={{ fontSize: 12, padding: "4px 10px" }}>
+                              View details
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── Q2 ── */}
+        {tab === "q2" && (
+          <div id="todoApp" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+
+            <h1 id="appTitle" style={{ margin: 0, fontSize: 20, fontWeight: 500 }}>My todo list</h1>
+
+            {/* Q2a elements with Q2b inline CSS */}
+            <h2 style={{
+              backgroundColor: "#E6F1FB",
+              border: "0.5px solid #85B7EB",
+              padding: "8px 14px",
+              fontSize: "15px",
+              margin: 0,
+              borderRadius: "var(--border-radius-md)",
+              color: "#0C447C",
+              fontWeight: 500
+            }}>Add new task</h2>
+            <p style={{
+              backgroundColor: "var(--color-background-secondary)",
+              border: "0.5px solid var(--color-border-secondary)",
+              padding: "8px 14px",
+              fontSize: "13px",
+              margin: 0,
+              borderRadius: "var(--border-radius-md)",
+              color: "var(--color-text-secondary)"
+            }}>Manage your daily tasks efficiently</p>
+
+            {/* Add task row */}
+            <div style={{ display: "flex", gap: 8 }}>
+              <input id="newTask" type="text" placeholder="Enter a new task"
+                value={newTask} onChange={e => setNewTask(e.target.value)}
+                onKeyDown={e => e.key === "Enter" && addTask()}
+                style={{ flex: 1, fontSize: 13 }} />
+              <button id="addBtn" onClick={addTask} style={{ fontSize: 13, padding: "0 16px", whiteSpace: "nowrap" }}>
+                <i className="ti ti-plus" style={{ fontSize: 14, marginRight: 4 }} aria-hidden="true" />
+                Add task
+              </button>
+            </div>
+
+            {/* Search */}
+            <input id="searchTask" type="text" placeholder="Search tasks…"
+              value={taskSearch} onChange={e => setTaskSearch(e.target.value)}
+              style={{ fontSize: 13 }} />
+
+            {/* Stats — Q2d stats div */}
+            {tasks.length > 0 && (
+              <div id="stats" style={{ display: "flex", gap: 12 }}>
+                {[
+                  { label: "Total", val: tasks.length, color: "var(--color-text-primary)" },
+                  { label: "Completed", val: completed, color: "#27500A" },
+                  { label: "Pending", val: tasks.length - completed, color: "#854F0B" }
+                ].map(s => (
+                  <div key={s.label} style={{
+                    background: "var(--color-background-secondary)",
+                    border: "0.5px solid var(--color-border-tertiary)",
+                    borderRadius: "var(--border-radius-md)",
+                    padding: "8px 14px", textAlign: "center", flex: 1
+                  }}>
+                    <div style={{ fontSize: 22, fontWeight: 500, color: s.color }}>{s.val}</div>
+                    <div style={{ fontSize: 11, color: "var(--color-text-tertiary)" }}>{s.label}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Task list */}
+            <ul id="taskList" style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+              {filteredTasks.length === 0 ? (
+                <li style={{
+                  textAlign: "center", padding: "2rem",
+                  color: "var(--color-text-tertiary)", fontSize: 13,
+                  border: "0.5px solid var(--color-border-tertiary)",
+                  borderRadius: "var(--border-radius-lg)"
+                }}>
+                  <i className="ti ti-clipboard" style={{ fontSize: 24, display: "block", marginBottom: 8 }} aria-hidden="true" />
+                  {tasks.length === 0 ? "No tasks yet — add one above." : "No tasks match your search."}
+                </li>
+              ) : filteredTasks.map(task => (
+                <li key={task.id} style={{
+                  background: task.completed ? "var(--color-background-secondary)" : "var(--color-background-primary)",
+                  border: `0.5px solid ${task.completed ? "var(--color-border-success)" : "var(--color-border-tertiary)"}`,
+                  borderRadius: "var(--border-radius-md)",
+                  padding: "10px 14px",
+                  display: "flex", alignItems: "center", gap: 10
+                }}>
+                  <input type="checkbox" checked={task.completed}
+                    onChange={() => toggleTask(task.id)}
+                    style={{ width: 16, height: 16, cursor: "pointer", accentColor: "var(--color-text-success)", flexShrink: 0 }} />
+                  <span style={{
+                    flex: 1, fontSize: 14,
+                    textDecoration: task.completed ? "line-through" : "none",
+                    color: task.completed ? "var(--color-text-tertiary)" : "var(--color-text-primary)"
+                  }}>{task.text}</span>
+                  <button onClick={() => deleteTask(task.id)} style={{
+                    fontSize: 12, padding: "3px 10px",
+                    color: "var(--color-text-danger)",
+                    borderColor: "var(--color-border-danger)",
+                    background: "var(--color-background-danger)"
+                  }}>
+                    <i className="ti ti-trash" style={{ fontSize: 13, marginRight: 4 }} aria-hidden="true" />
+                    Delete
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* ── Q3 ── */}
+        {tab === "q3" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+
+            {/* Endpoint summary */}
+            <div style={{
+              background: "var(--color-background-primary)",
+              border: "0.5px solid var(--color-border-tertiary)",
+              borderRadius: "var(--border-radius-lg)",
+              padding: "1rem 1.25rem"
+            }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+                <span style={{
+                  background: "#FCEBEB", color: "#791F1F",
+                  borderRadius: "var(--border-radius-md)", padding: "2px 8px",
+                  fontSize: 11, fontWeight: 500
+                }}>Q3</span>
+                <span style={{ fontSize: 13, color: "var(--color-text-secondary)" }}>
+                  Node.js + Express — RESTful API endpoints
+                </span>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                {endpoints.map(e => {
+                  const mc = methodColors[e.method];
+                  return (
+                    <div key={e.method + e.path} style={{
+                      display: "flex", alignItems: "center", gap: 10,
+                      padding: "8px 12px",
+                      background: "var(--color-background-secondary)",
+                      border: "0.5px solid var(--color-border-tertiary)",
+                      borderRadius: "var(--border-radius-md)"
+                    }}>
+                      <span style={{
+                        background: mc.bg, color: mc.text,
+                        borderRadius: "var(--border-radius-md)",
+                        padding: "2px 8px", fontSize: 11, fontWeight: 500,
+                        fontFamily: "var(--font-mono)", minWidth: 52, textAlign: "center"
+                      }}>{e.method}</span>
+                      <code style={{ fontSize: 12, color: "var(--color-text-primary)", fontFamily: "var(--font-mono)", flex: 1 }}>
+                        {e.path}
+                      </code>
+                      <span style={{ fontSize: 12, color: "var(--color-text-secondary)" }}>{e.desc}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Code block */}
+            <div style={{
+              background: "var(--color-background-secondary)",
+              border: "0.5px solid var(--color-border-tertiary)",
+              borderRadius: "var(--border-radius-lg)",
+              overflow: "hidden"
+            }}>
+              <div style={{
+                padding: "8px 14px",
+                borderBottom: "0.5px solid var(--color-border-tertiary)",
+                display: "flex", alignItems: "center", justifyContent: "space-between"
+              }}>
+                <div style={{ display: "flex", gap: 6 }}>
+                  {["#F09595", "#EF9F27", "#97C459"].map(c => (
+                    <div key={c} style={{ width: 10, height: 10, borderRadius: "50%", background: c }} />
+                  ))}
+                </div>
+                <span style={{ fontSize: 11, color: "var(--color-text-tertiary)", fontFamily: "var(--font-mono)" }}>
+                  server.js
+                </span>
+              </div>
+              <pre style={{
+                margin: 0, padding: "1rem",
+                overflowX: "auto", fontSize: 12,
+                lineHeight: 1.7, fontFamily: "var(--font-mono)",
+                color: "var(--color-text-secondary)"
+              }}>
+                {expressCode.split("\n").map((line, i) => {
+                  const isComment = line.trim().startsWith("//");
+                  const isKeyword = /\b(const|let|var|if|return|require|process)\b/.test(line);
+                  const isMethod = /\b(app\.(get|post|put|delete|listen|use))\b/.test(line);
+                  const isString = /'[^']*'|`[^`]*`/.test(line);
+                  let color = "var(--color-text-secondary)";
+                  if (isComment) color = "var(--color-text-tertiary)";
+                  else if (isMethod) color = "#185FA5";
+                  else if (isKeyword) color = "#3C3489";
+
+                  return (
+                    <div key={i} style={{ display: "flex" }}>
+                      <span style={{
+                        color: "var(--color-text-tertiary)", minWidth: 28,
+                        userSelect: "none", textAlign: "right", marginRight: 16, fontSize: 11
+                      }}>{i + 1}</span>
+                      <span style={{ color }}>{line}</span>
+                    </div>
+                  );
+                })}
+              </pre>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* View Details modal — faux viewport approach to avoid fixed positioning */}
+      {modal && (
+        <div onClick={() => setModal(null)} style={{
+          position: "absolute", inset: 0, minHeight: 400,
+          background: "rgba(0,0,0,0.35)",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          borderRadius: "var(--border-radius-lg)", zIndex: 10
+        }}>
+          <div onClick={e => e.stopPropagation()} style={{
+            background: "var(--color-background-primary)",
+            border: "0.5px solid var(--color-border-tertiary)",
+            borderRadius: "var(--border-radius-lg)",
+            padding: "1.25rem", width: 300, maxWidth: "90%"
+          }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+              <span style={{ fontSize: 15, fontWeight: 500 }}>Product details</span>
+              <button onClick={() => setModal(null)} style={{ border: "none", background: "none", fontSize: 18, cursor: "pointer", color: "var(--color-text-secondary)", padding: "0 4px" }}>
+                <i className="ti ti-x" style={{ fontSize: 16 }} aria-label="Close" />
+              </button>
+            </div>
+            {Object.entries(modal).map(([key, val]) => (
+              <div key={key} style={{
+                display: "flex", justifyContent: "space-between", alignItems: "center",
+                padding: "7px 0",
+                borderBottom: "0.5px solid var(--color-border-tertiary)"
+              }}>
+                <span style={{ fontSize: 11, color: "var(--color-text-tertiary)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{key}</span>
+                <span style={{ fontSize: 13, fontFamily: key === "price" || key === "id" ? "var(--font-mono)" : "inherit" }}>
+                  {key === "price" ? `$${Number(val).toFixed(2)}` : String(val)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
